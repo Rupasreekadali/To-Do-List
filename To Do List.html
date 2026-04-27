@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Task Manager</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    ul { list-style-type: none; padding: 0; }
+    li { margin: 5px 0; display: flex; align-items: center; }
+    button { margin-left: 10px; cursor: pointer; }
+    button:hover, button:focus { background-color: #ddd; outline: none; }
+    input:focus, select:focus { outline: 2px solid #007BFF; }
+    #notification {
+      margin-top: 10px;
+      padding: 8px;
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+      border-radius: 4px;
+      display: none;
+    }
+    #folderBar {
+      margin-bottom: 15px;
+      padding: 10px;
+      background-color: #f1f1f1;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Task Manager</h1>
+
+  <!-- Folder management bar -->
+  <div id="folderBar">
+    <input type="text" id="folderInput" placeholder="Enter folder name (e.g. Monday)">
+    <button id="addFolderBtn" onclick="addFolder()">Add Folder</button>
+    <select id="folderSelect" onchange="switchFolder()"></select>
+  </div>
+
+  <!-- Task management -->
+  <input type="text" id="taskInput" placeholder="Enter a task">
+  <button id="addBtn" onclick="addTask()">Add Task</button>
+  <button id="showBtn" onclick="displayTasks()">Show Tasks</button>
+  <button id="clearBtn" onclick="clearTasks()">Clear All</button>
+  <ul id="taskList"></ul>
+  <div id="notification"></div>
+
+  <script>
+    let folders = {}; 
+    let currentFolder = null;
+
+    function showNotification(message) {
+      const notification = document.getElementById("notification");
+      notification.textContent = message;
+      notification.style.display = "block";
+      setTimeout(() => { notification.style.display = "none"; }, 2000);
+    }
+
+    function addFolder() {
+      const folderInput = document.getElementById("folderInput");
+      const folderName = folderInput.value.trim();
+      if (folderName && !folders[folderName]) {
+        folders[folderName] = [];
+        currentFolder = folderName;
+        updateFolderSelect();
+        folderInput.value = "";
+        showNotification(Folder "${folderName}" created!);
+      }
+    }
+
+    function updateFolderSelect() {
+      const folderSelect = document.getElementById("folderSelect");
+      folderSelect.innerHTML = "";
+      Object.keys(folders).forEach(folder => {
+        const option = document.createElement("option");
+        option.value = folder;
+        option.textContent = folder;
+        if (folder === currentFolder) option.selected = true;
+        folderSelect.appendChild(option);
+      });
+    }
+
+    function switchFolder() {
+      const folderSelect = document.getElementById("folderSelect");
+      currentFolder = folderSelect.value;
+      displayTasks();
+    }
+
+    function displayTasks() {
+      if (!currentFolder) return;
+      const taskList = document.getElementById("taskList");
+      taskList.innerHTML = "";
+      folders[currentFolder].forEach((task, index) => {
+        const li = document.createElement("li");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+        checkbox.onchange = () => toggleTask(index);
+
+        const span = document.createElement("span");
+        span.textContent = task.text;
+        if (task.completed) span.style.textDecoration = "line-through";
+
+        const removeBtn = document.createElement("button");
+        removeBtn.textContent = "Remove";
+        removeBtn.onclick = () => removeTask(index);
+
+        li.appendChild(checkbox);
+        li.appendChild(span);
+        li.appendChild(removeBtn);
+        taskList.appendChild(li);
+      });
+    }
+
+    function addTask() {
+      if (!currentFolder) {
+        showNotification("Please create or select a folder first!");
+        return;
+      }
+      const taskInput = document.getElementById("taskInput");
+      const task = taskInput.value.trim();
+      if (task) {
+        folders[currentFolder].push({ text: task, completed: false });
+        taskInput.value = "";
+        showNotification("Task recorded!");
+        taskInput.focus();
+      }
+    }
+
+    function toggleTask(index) {
+      folders[currentFolder][index].completed = !folders[currentFolder][index].completed;
+    }
+
+    function removeTask(index) {
+      folders[currentFolder].splice(index, 1);
+      displayTasks();
+    }
+
+    function clearTasks() {
+      if (!currentFolder) return;
+      folders[currentFolder] = [];
+      displayTasks();
+      showNotification("All tasks cleared!");
+    }
+
+    // Enter key in folder input: create folder and move focus to task input
+    document.getElementById("folderInput").addEventListener("keypress", function(event) {
+      if (event.key === "Enter") {
+        addFolder();
+        document.getElementById("taskInput").focus();
+        currentIndex = focusables.indexOf(document.getElementById("taskInput"));
+      }
+    });
+
+    // Enter key in task input: add task
+    document.getElementById("taskInput").addEventListener("keypress", function(event) {
+      if (event.key === "Enter") {
+        addTask();
+      }
+    });
+
+    // Arrow key navigation across all controls
+    const focusables = [
+      document.getElementById("folderInput"),
+      document.getElementById("addFolderBtn"),
+      document.getElementById("folderSelect"),
+      document.getElementById("taskInput"),
+      document.getElementById("addBtn"),
+      document.getElementById("showBtn"),
+      document.getElementById("clearBtn")
+    ];
+    let currentIndex = 0;
+
+    document.addEventListener("keydown", function(event) {
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        currentIndex = (currentIndex + 1) % focusables.length;
+        focusables[currentIndex].focus();
+      }
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        currentIndex = (currentIndex - 1 + focusables.length) % focusables.length;
+        focusables[currentIndex].focus();
+      }
+    });
+
+    // Cursor automatically starts in folder input
+    window.onload = () => {
+      document.getElementById("folderInput").focus();
+    };
+  </script>
+</body>
+</html>
